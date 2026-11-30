@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taller de Ortografía (La H) - 4º Primaria con Seguimiento</title>
+    <!-- Cargamos Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cargamos fuente Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Cargamos Tone.js para sonidos suaves -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 50%, #fef3c7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        .btn-bounce { transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .btn-bounce:hover:not(:disabled) { transform: translateY(-2px); }
+        .btn-bounce:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+        .draggable-chip { cursor: grab; user-select: none; touch-action: manipulation; }
+        .draggable-chip:active { cursor: grabbing; }
+        .drop-zone-active { border-color: #0ea5e9 !important; background-color: #f0f9ff !important; transform: scale(1.02); }
+    </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+    <!-- PANTALLA DE IDENTIFICACIÓN DEL ALUMNO (BIENVENIDA) -->
+    <div id="welcomeOverlay" class="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-emerald-400 animate-pop text-center">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black text-3xl shadow-lg">
+                H
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-1">¡Hola, estudiante!</h2>
+            <p class="text-sm sm:text-base font-bold text-slate-500 mb-5">
+                Escribe tu nombre y apellidos para comenzar el taller de ortografía (4º Primaria). Tu profe podrá ver tu progreso.
+            </p>
+
+            <div class="space-y-3 text-left mb-6">
+                <div>
+                    <label for="studentNameInput" class="block text-xs font-black uppercase text-slate-600 mb-1">Tu Nombre y Apellido</label>
+                    <input type="text" id="studentNameInput" placeholder="Ej. Lucía García" maxlength="40"
+                        class="w-full px-4 py-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-500 focus:outline-none font-bold text-lg text-slate-800"
+                        onkeydown="if(event.key==='Enter') startStudentSession()">
+                </div>
+                <div>
+                    <label for="studentGroupInput" class="block text-xs font-black uppercase text-slate-600 mb-1">Clase / Grupo (opcional)</label>
+                    <input type="text" id="studentGroupInput" placeholder="Ej. 4º A" maxlength="15"
+                        class="w-full px-4 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none font-bold text-base text-slate-700"
+                        onkeydown="if(event.key==='Enter') startStudentSession()">
+                </div>
+                <p id="welcomeError" class="text-rose-600 text-xs font-extrabold hidden">⚠️ Por favor, escribe tu nombre para empezar.</p>
+            </div>
+
+            <button onclick="startStudentSession()"
+                class="w-full btn-bounce py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-lg shadow-lg">
+                🚀 ¡Empezar a jugar!
+            </button>
+
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <button onclick="openTeacherLogin()" class="text-xs font-extrabold text-slate-400 hover:text-sky-600 transition">
+                    👩‍🏫 Acceso para el profesorado (Ver resultados)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONTRASEÑA PARA EL PROFESORADO -->
+    <div id="teacherLoginModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-indigo-400 animate-pop text-center">
+            <div class="text-4xl mb-2">👩‍🏫</div>
+            <h3 class="text-xl font-black text-slate-800 mb-1">Panel del Profesorado</h3>
+            <p class="text-xs font-bold text-slate-500 mb-4">Introduce la clave de docente para ver las notas y errores de la clase (clave por defecto: <strong>1234</strong>).</p>
+            <input type="password" id="teacherPinInput" placeholder="Clave (1234)" maxlength="10"
+                class="w-full px-4 py-2.5 rounded-2xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none font-black text-center text-lg tracking-widest mb-2"
+                onkeydown="if(event.key==='Enter') verifyTeacherPin()">
+            <p id="teacherPinError" class="text-rose-600 text-xs font-extrabold hidden mb-3">❌ Clave incorrecta. Inténtalo de nuevo (1234).</p>
+            <div class="flex gap-2 mt-3">
+                <button onclick="closeTeacherLogin()" class="flex-1 py-2.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm">Cancelar</button>
+                <button onclick="verifyTeacherPin()" class="flex-1 py-2.5 rounded-xl font-black bg-indigo-600 hover:bg-indigo-700 text-white text-sm shadow">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL DEL PROFESORADO (DASHBOARD EN TIEMPO REAL) -->
+    <div id="teacherDashboardModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6">
+        <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl border-4 border-indigo-500 overflow-hidden animate-pop">
+            <!-- Cabecera del panel docente -->
+            <div class="bg-indigo-600 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl sm:text-3xl">📊</span>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black leading-tight">Resultados y Errores de los Alumnos</h2>
+                        <p class="text-xs text-indigo-200 font-bold" id="syncStatusText">Sincronización en tiempo real activa</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportResultsCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow transition">
+                        📥 Descargar CSV
+                    </button>
+                    <button onclick="closeTeacherDashboard()" class="px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs sm:text-sm transition">
+                        ✕ Cerrar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resumen estadístico de la clase -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-indigo-50/70 border-b border-indigo-100">
+                <div class="bg-white p-3 rounded-2xl border border-indigo-100 text-center">
+                    <span class="text-xs font-extrabold text-slate-400 uppercase block">Alumnos</span>
+                    <span id="statTotalStudents" class="text-2xl font-black text-indigo-700">0</span>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-indigo-100 text-center">
+                    <span class="text-xs font-extrabold text-slate-400 uppercase block">Nota Media</span>
+                    <span id="statAvgScore" class="text-2xl font-black text-emerald-600">0%</span>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-indigo-100 text-center">
+                    <span class="text-xs font-extrabold text-slate-400 uppercase block">Completados</span>
+                    <span id="statCompletedCount" class="text-2xl font-black text-sky-600">0</span>
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-indigo-100 text-center">
+                    <span class="text-xs font-extrabold text-slate-400 uppercase block">Fallo más común</span>
+                    <span id="statTopMistake" class="text-sm sm:text-base font-black text-rose-600 truncate block mt-1">—</span>
+                </div>
+            </div>
+
+            <!-- Lista detallada de alumnos -->
+            <div id="teacherStudentsList" class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 bg-slate-50">
+                <div class="text-center text-slate-400 font-bold py-10">Cargando resultados de los estudiantes...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ENCABEZADO SUPERIOR DE LA APLICACIÓN -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm sticky top-0 z-30 border-b-2 border-emerald-100">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black text-2xl shadow-md">
+                    H
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-black text-slate-800 leading-tight">
+                        Uso de la H · 4º Primaria
+                    </h1>
+                    <p class="text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                        <span>👤 <span id="headerStudentName">Invitado</span></span>
+                        <span id="cloudBadge" class="inline-block w-2 h-2 rounded-full bg-emerald-500" title="Conectado"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles de docente, sonido y puntos -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openTeacherLogin()" title="Ver resultados de la clase"
+                    class="p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                    <span>👩‍🏫</span>
+                    <span class="hidden sm:inline">Profe</span>
+                </button>
+
+                <button id="soundToggle" onclick="toggleSound()" title="Activar o silenciar sonidos"
+                    class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1.5 text-sm font-bold">
+                    <span id="soundIcon">🔊</span>
+                </button>
+
+                <div class="bg-amber-100 border-2 border-amber-300 px-3.5 py-1.5 rounded-2xl flex items-center gap-2 shadow-sm">
+                    <span class="text-xl">⭐</span>
+                    <div>
+                        <span class="text-xs font-bold text-amber-800 block leading-none">PUNTOS</span>
+                        <span id="scoreDisplay" class="text-lg font-black text-amber-900 leading-none">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de progreso global -->
+        <div class="w-full bg-slate-200 h-2.5">
+            <div id="globalProgressBar" class="bg-gradient-to-r from-emerald-400 via-teal-500 to-sky-500 h-2.5 transition-all duration-500 rounded-r-full" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- NAVEGACIÓN POR PESTAÑAS DE ACTIVIDADES -->
+        <nav aria-label="Actividades del taller" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <button onclick="switchTab(1)" id="tab-btn-1"
+                class="tab-btn btn-bounce p-3 sm:p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-white border-emerald-500 shadow-md">
+                <div class="flex items-center justify-between w-full mb-1">
+                    <span class="text-xs font-black uppercase tracking-wider text-emerald-600">Actividad 1</span>
+                    <span id="badge-1" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0/8</span>
+                </div>
+                <div class="font-extrabold text-sm sm:text-base text-slate-800">🔤 ¿Con H o sin H?</div>
+            </button>
+
+            <button onclick="switchTab(2)" id="tab-btn-2"
+                class="tab-btn btn-bounce p-3 sm:p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-white/80 border-slate-200 hover:border-emerald-300">
+                <div class="flex items-center justify-between w-full mb-1">
+                    <span class="text-xs font-black uppercase tracking-wider text-sky-600">Actividad 2</span>
+                    <span id="badge-2" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/9</span>
+                </div>
+                <div class="font-extrabold text-sm sm:text-base text-slate-800">🗂️ Clasifica por comienzo</div>
+            </button>
+
+            <button onclick="switchTab(3)" id="tab-btn-3"
+                class="tab-btn btn-bounce p-3 sm:p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-white/80 border-slate-200 hover:border-emerald-300">
+                <div class="flex items-center justify-between w-full mb-1">
+                    <span class="text-xs font-black uppercase tracking-wider text-amber-600">Actividad 3</span>
+                    <span id="badge-3" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0/7</span>
+                </div>
+                <div class="font-extrabold text-sm sm:text-base text-slate-800">📝 Oraciones en contexto</div>
+            </button>
+        </nav>
+
+        <!-- ÁREA PRINCIPAL DE JUEGO -->
+        <section id="activityContainer" class="bg-white rounded-3xl shadow-lg border-2 border-slate-100 p-5 sm:p-8 min-h-[380px] relative">
+            <!-- Contenido dinámico -->
+        </section>
+
+        <!-- BARRA INFERIOR DE PROGRESO -->
+        <div class="flex flex-wrap items-center justify-between gap-4 bg-white/80 rounded-2xl p-4 border border-slate-200">
+            <p class="text-sm font-bold text-slate-600">
+                Progreso de <strong id="footerStudentName" class="text-slate-800">Invitado</strong>:
+                <span id="totalProgressText" class="text-emerald-700 font-black">0 de 24</span> ejercicios
+            </p>
+            <button onclick="openResultsModal()"
+                class="btn-bounce bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-black px-5 py-2.5 rounded-2xl shadow-md flex items-center gap-2 text-sm sm:text-base">
+                <span>🏆</span> Ver mi boletín
+            </button>
+        </div>
+    </main>
+
+    <!-- MODAL DE RESULTADOS DEL ALUMNO -->
+    <div id="resultsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-300 animate-pop relative max-h-[90vh] overflow-y-auto">
+            <div class="text-5xl sm:text-6xl mb-2 animate-float" id="modalTrophy">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-1" id="modalTitle">¡Excelente trabajo!</h2>
+            <p class="text-slate-600 font-bold text-sm mb-4" id="modalSubtitle">
+                Tus resultados ya se han enviado automáticamente a tu profe.
+            </p>
+
+            <div class="flex justify-center gap-3 text-4xl sm:text-5xl my-3" id="modalStars">
+                <span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 mb-4 grid grid-cols-2 gap-3">
+                <div>
+                    <span class="text-xs font-extrabold text-emerald-700 uppercase block">Puntuación</span>
+                    <span id="modalScore" class="text-2xl sm:text-3xl font-black text-emerald-900">0 pts</span>
+                </div>
+                <div>
+                    <span class="text-xs font-extrabold text-sky-700 uppercase block">Aciertos</span>
+                    <span id="modalAccuracy" class="text-2xl sm:text-3xl font-black text-sky-900">0 / 24</span>
+                </div>
+            </div>
+
+            <!-- Lista de errores propios del alumno para repasar -->
+            <div id="studentMistakesSummary" class="text-left mb-5"></div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="closeResultsModal()"
+                    class="btn-bounce px-5 py-3 rounded-2xl font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    Seguir practicando
+                </button>
+                <button onclick="resetAllActivities()"
+                    class="btn-bounce px-5 py-3 rounded-2xl font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md">
+                    🔄 Repetir taller
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MÓDULO FIREBASE PARA GUARDAR RESULTADOS Y VER PANEL DOCENTE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                // Escuchar en tiempo real todos los resultados de los alumnos
+                const resultsCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_results');
+                onSnapshot(resultsCol, (snapshot) => {
+                    const allStudents = [];
+                    snapshot.forEach((docSnap) => {
+                        allStudents.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    // Ordenar por fecha de actualización más reciente en memoria
+                    allStudents.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                    window.latestClassResults = allStudents;
+                    if (typeof window.renderTeacherDashboard === 'function') {
+                        window.renderTeacherDashboard(allStudents);
+                    }
+                }, (error) => {
+                    console.error("Error leyendo resultados:", error);
+                });
+            } catch (err) {
+                console.error("Error inicializando Firebase:", err);
+            }
+        }
+
+        // Función global expuesta para guardar progreso del alumno
+        window.syncStudentProgressToCloud = async function (payload) {
+            if (!db || !currentUser || !payload.sessionId) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'student_results', payload.sessionId);
+                await setDoc(docRef, {
+                    ...payload,
+                    uid: currentUser.uid,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Error guardando progreso:", err);
+            }
+        };
+
+        initFirebase();
+    </script>
+
+    <!-- LÓGICA PRINCIPAL DEL TALLER Y PANEL DOCENTE -->
+    <script>
+        // ==========================================
+        // 0. CONFIGURACIÓN DE GOOGLE SHEETS (ТАБЛИЦЫ)
+        // Вставьте вашу ссылку веб-приложения внутри кавычек ниже:
+        // ==========================================
+        const GOOGLE_SCRIPT_URL = "";
+        let sentToGoogleSheets = false;
+
+        // ==========================================
+        // 1. GESTIÓN DE SONIDO CON TONE.JS
+        // ==========================================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') Tone.start();
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Eb3"], "8n", now);
+                } else if (type === 'fanfare') {
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.3);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ==========================================
+        // 2. BANCO DE EJERCICIOS (USO DE LA H - 4º PRIMARIA)
+        // ==========================================
+
+        // Actividad 1: ¿Se escribe con H o sin H? (8 palabras)
+        const act1Data = [
+            { rest: "uelo", answer: "H", full: "huelo", clue: "Percibo el olor de las flores con la nariz: yo...", explanation: "Se escribe con H porque empieza por el diptongo hue-." },
+            { rest: "ielo", answer: "H", full: "hielo", clue: "Agua congelada y muy fría...", explanation: "Se escribe con H porque empieza por el diptongo hie-." },
+            { rest: "árbol", answer: "SIN", full: "árbol", clue: "Planta grande con tronco y ramas...", explanation: "«Árbol» no empieza por hie-, hue- ni hui-, por lo que se escribe sin H." },
+            { rest: "uella", answer: "H", full: "huella", clue: "Marca que deja el pie en la arena...", explanation: "Se escribe con H porque empieza por hue-." },
+            { rest: "ierba", answer: "H", full: "hierba", clue: "Planta verde que crece en el prado...", explanation: "Se escribe con H porque empieza por hie-." },
+            { rest: "elefante", answer: "SIN", full: "elefante", clue: "Animal muy grande con trompa...", explanation: "«Elefante» se escribe sin H." },
+            { rest: "uidizo", answer: "H", full: "huidizo", clue: "Que escapa o huye con facilidad...", explanation: "Se escribe con H porque empieza por hui-." },
+            { rest: "ueso", answer: "H", full: "hueso", clue: "Parte dura del esqueleto que le encanta al perro...", explanation: "Se escribe con H porque empieza por hue-." }
+        ];
+
+        // Actividad 2: Clasifica según su comienzo (9 palabras)
+        const act2Data = [
+            { id: "h1", word: "hiena", group: "HIE" },
+            { id: "h2", word: "huevo", group: "HUE" },
+            { id: "h3", word: "huida", group: "HUI" },
+            { id: "h4", word: "hierro", group: "HIE" },
+            { id: "h5", word: "huerto", group: "HUE" },
+            { id: "h6", word: "huir", group: "HUI" },
+            { id: "h7", word: "hiedra", group: "HIE" },
+            { id: "h8", word: "huésped", group: "HUE" },
+            { id: "h9", word: "huidiza", group: "HUI" }
+        ];
+
+        // Actividad 3: Oraciones en contexto (7 frases con haber/hacer/homófonos)
+        const act3Data = [
+            {
+                sentence: "Mañana ___ los deberes de Matemáticas por la tarde.",
+                options: ["haré", "aré", "a ré"],
+                answer: "haré",
+                explanation: "«Haré» viene del verbo hacer, que siempre se escribe con H."
+            },
+            {
+                sentence: "¡___ qué frío hace hoy en el patio!",
+                options: ["Ay", "Hay", "Ahí"],
+                answer: "Ay",
+                explanation: "«Ay» es una exclamación de sorpresa o dolor; «hay» es del verbo haber."
+            },
+            {
+                sentence: "En la biblioteca ___ muchos libros de aventuras.",
+                options: ["hay", "ay", "ahí"],
+                answer: "hay",
+                explanation: "«Hay» es una forma del verbo haber y se escribe con H y con Y."
+            },
+            {
+                sentence: "El abuelo planta tomates y lechugas en su ___.",
+                options: ["huerto", "uerto", "buerto"],
+                answer: "huerto",
+                explanation: "«Huerto» empieza por hue-, así que lleva H inicial."
+            },
+            {
+                sentence: "Mi hermana ___ dibujado un paisaje precioso.",
+                options: ["ha", "a", "ah"],
+                answer: "ha",
+                explanation: "«Ha» lleva H porque acompaña al participio «dibujado» (verbo haber)."
+            },
+            {
+                sentence: "Vamos ___ jugar al baloncesto después de comer.",
+                options: ["a", "ha", "ah"],
+                answer: "a",
+                explanation: "Aquí «a» es una preposición antes de un infinitivo («jugar»), por eso va sin H."
+            },
+            {
+                sentence: "Puse cubitos de ___ en el vaso de limonada.",
+                options: ["hielo", "ielo", "yelo"],
+                answer: "hielo",
+                explanation: "«Hielo» empieza por el diptongo hie- y siempre lleva H."
+            }
+        ];
+
+        const TOTAL_ITEMS = act1Data.length + act2Data.length + act3Data.length; // 24
+        window.latestClassResults = [];
+
+        // ==========================================
+        // 3. ESTADO DEL ESTUDIANTE Y REGISTRO DE ERRORES
+        // ==========================================
+        let state = {
+            sessionId: null,
+            studentName: '',
+            studentGroup: '',
+            currentTab: 1,
+            score: 0,
+            autoShownResults: false,
+            act1Index: 0,
+            act1Answered: Array(act1Data.length).fill(null),
+            act2Placed: {},
+            act2Attempts: {}, // cuántas veces intentó cada palabra
+            act2SelectedWordId: null,
+            act2Feedback: null,
+            act3Index: 0,
+            act3Answered: Array(act3Data.length).fill(null),
+            mistakes: [] // Lista detallada de errores para que el docente los vea
+        };
+
+        function startStudentSession() {
+            const nameInput = document.getElementById('studentNameInput').value.trim();
+            const groupInput = document.getElementById('studentGroupInput').value.trim();
+            const errEl = document.getElementById('welcomeError');
+
+            if (!nameInput) {
+                errEl.classList.remove('hidden');
+                return;
+            }
+            errEl.classList.add('hidden');
+
+            state.studentName = nameInput;
+            state.studentGroup = groupInput || '4º Primaria';
+            state.sessionId = 'stu_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+
+            document.getElementById('headerStudentName').textContent = `${state.studentName} (${state.studentGroup})`;
+            document.getElementById('footerStudentName').textContent = state.studentName;
+            document.getElementById('welcomeOverlay').classList.add('hidden');
+
+            syncCurrentState();
+            switchTab(1);
+        }
+
+        function recordMistake(activityLabel, promptText, studentAnswer, correctAnswer) {
+            // Evitar duplicar exactamente el mismo fallo
+            const exists = state.mistakes.some(m => m.activity === activityLabel && m.prompt === promptText && m.chosen === studentAnswer);
+            if (!exists) {
+                state.mistakes.push({
+                    activity: activityLabel,
+                    prompt: promptText,
+                    chosen: studentAnswer,
+                    correct: correctAnswer
+                });
+            }
+        }
+
+        function syncCurrentState() {
+            if (!state.sessionId) return;
+            const c1 = state.act1Answered.filter(x => x && x.correct).length;
+            const c2 = Object.keys(state.act2Placed).length;
+            const c3 = state.act3Answered.filter(x => x && x.correct).length;
+
+            const done1 = state.act1Answered.filter(x => x !== null).length;
+            const done2 = c2;
+            const done3 = state.act3Answered.filter(x => x !== null).length;
+
+            const totalCorrect = c1 + c2 + c3;
+            const totalDone = done1 + done2 + done3;
+            const percentage = Math.round((totalCorrect / TOTAL_ITEMS) * 100);
+            const isCompleted = totalDone === TOTAL_ITEMS;
+
+            const payload = {
+                sessionId: state.sessionId,
+                studentName: state.studentName,
+                studentGroup: state.studentGroup,
+                score: totalCorrect * 10,
+                totalCorrect,
+                totalDone,
+                totalItems: TOTAL_ITEMS,
+                percentage,
+                completed: isCompleted,
+                act1Score: `${c1}/${act1Data.length}`,
+                act2Score: `${c2}/${act2Data.length}`,
+                act3Score: `${c3}/${act3Data.length}`,
+                mistakes: state.mistakes,
+                mistakesText: state.mistakes.length > 0
+                    ? state.mistakes.map(m => `${m.chosen} -> ${m.correct} (${m.activity})`).join(" | ")
+                    : "Sin errores"
+            };
+
+            if (typeof window.syncStudentProgressToCloud === 'function') {
+                window.syncStudentProgressToCloud(payload);
+            }
+
+            // Отправка в Google Таблицу при завершении всех заданий
+            if (isCompleted && GOOGLE_SCRIPT_URL && !sentToGoogleSheets) {
+                sentToGoogleSheets = true;
+                sendResultsToGoogleSheets(payload);
+            }
+        }
+
+        function sendResultsToGoogleSheets(payload) {
+            if (!GOOGLE_SCRIPT_URL) return;
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            }).catch(err => console.error("Error enviando a Google Sheets:", err));
+        }
+
+        // ==========================================
+        // 4. NAVEGACIÓN Y ESTADÍSTICAS
+        // ==========================================
+        function switchTab(tabNumber) {
+            state.currentTab = tabNumber;
+            for (let i = 1; i <= 3; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                if (i === tabNumber) {
+                    btn.className = "tab-btn btn-bounce p-3 sm:p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-white border-emerald-500 shadow-md ring-2 ring-emerald-200";
+                } else {
+                    btn.className = "tab-btn btn-bounce p-3 sm:p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between bg-white/80 border-slate-200 hover:border-emerald-300";
+                }
+            }
+            renderCurrentActivity();
+        }
+
+        function updateStats() {
+            const c1 = state.act1Answered.filter(x => x && x.correct).length;
+            const c2 = Object.keys(state.act2Placed).length;
+            const c3 = state.act3Answered.filter(x => x && x.correct).length;
+
+            const done1 = state.act1Answered.filter(x => x !== null).length;
+            const done2 = c2;
+            const done3 = state.act3Answered.filter(x => x !== null).length;
+
+            const totalCorrect = c1 + c2 + c3;
+            const totalDone = done1 + done2 + done3;
+
+            state.score = totalCorrect * 10;
+
+            document.getElementById('scoreDisplay').textContent = state.score;
+            document.getElementById('badge-1').textContent = `${c1}/${act1Data.length}`;
+            document.getElementById('badge-2').textContent = `${c2}/${act2Data.length}`;
+            document.getElementById('badge-3').textContent = `${c3}/${act3Data.length}`;
+
+            const pct = Math.round((totalDone / TOTAL_ITEMS) * 100);
+            document.getElementById('globalProgressBar').style.width = `${pct}%`;
+            document.getElementById('totalProgressText').textContent = `${totalDone} de ${TOTAL_ITEMS}`;
+
+            syncCurrentState();
+
+            if (totalDone === TOTAL_ITEMS && !state.autoShownResults) {
+                state.autoShownResults = true;
+                setTimeout(() => {
+                    playSound('fanfare');
+                    openResultsModal();
+                }, 900);
+            }
+        }
+
+        function renderCurrentActivity() {
+            const container = document.getElementById('activityContainer');
+            if (state.currentTab === 1) renderAct1(container);
+            else if (state.currentTab === 2) renderAct2(container);
+            else if (state.currentTab === 3) renderAct3(container);
+        }
+
+        // ==========================================
+        // 5. ACTIVIDAD 1: ¿CON H O SIN H?
+        // ==========================================
+        function renderAct1(container) {
+            const idx = state.act1Index;
+            const item = act1Data[idx];
+            const ans = state.act1Answered[idx];
+
+            let feedbackHtml = '';
+            if (ans) {
+                const bgClass = ans.correct ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-300 text-rose-900';
+                const icon = ans.correct ? '🎉 ¡Correcto!' : `🤔 ¡Ups! La palabra correcta es «${item.full}»`;
+                feedbackHtml = `
+                    <div class="mt-6 p-4 rounded-2xl border-2 ${bgClass} animate-pop text-left max-w-xl mx-auto">
+                        <div class="font-black text-base sm:text-lg mb-1">${icon}</div>
+                        <p class="text-sm sm:text-base font-semibold">${item.explanation}</p>
+                    </div>
+                `;
+            }
+
+            const wordDisplay = ans
+                ? `<span class="${ans.correct ? 'text-emerald-700 bg-emerald-100 border-emerald-400' : 'text-rose-700 bg-rose-100 border-rose-400'} px-4 py-1 rounded-2xl border-2">${item.full}</span>`
+                : `<span class="inline-block w-11 h-12 sm:h-14 border-b-4 border-dashed border-emerald-500 bg-emerald-50 rounded-xl mr-1 align-middle"></span>${item.rest}`;
+
+            container.innerHTML = `
+                <div class="flex flex-col justify-between h-full">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-black text-emerald-700">Actividad 1: ¿Lleva H inicial o no?</h3>
+                            <p class="text-xs sm:text-sm font-bold text-slate-500">Lee la pista y decide si la palabra empieza por H.</p>
+                        </div>
+                        <span class="bg-emerald-100 text-emerald-800 font-black text-sm px-3.5 py-1.5 rounded-xl">
+                            ${idx + 1} / ${act1Data.length}
+                        </span>
+                    </div>
+
+                    <div class="text-center my-auto py-2">
+                        <div class="inline-block bg-amber-100 text-amber-900 text-sm sm:text-base font-bold px-4 py-1.5 rounded-full mb-5">
+                            💬 Pista: ${item.clue}
+                        </div>
+
+                        <div class="text-4xl sm:text-6xl font-black tracking-wide text-slate-800 mb-7 select-none">
+                            ${wordDisplay}
+                        </div>
+
+                        <div class="flex justify-center gap-4 sm:gap-6">
+                            <button onclick="answerAct1('H')" ${ans ? 'disabled' : ''}
+                                class="btn-bounce px-6 py-4 sm:px-8 sm:py-5 rounded-3xl text-xl sm:text-2xl font-black shadow-md border-4 transition
+                                ${ans && item.answer === 'H' ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-600 disabled:opacity-45'}">
+                                Con H
+                            </button>
+                            <button onclick="answerAct1('SIN')" ${ans ? 'disabled' : ''}
+                                class="btn-bounce px-6 py-4 sm:px-8 sm:py-5 rounded-3xl text-xl sm:text-2xl font-black shadow-md border-4 transition
+                                ${ans && item.answer === 'SIN' ? 'bg-emerald-500 text-white border-emerald-600' : 'bg-sky-500 hover:bg-sky-600 text-white border-sky-600 disabled:opacity-45'}">
+                                Sin H
+                            </button>
+                        </div>
+
+                        ${feedbackHtml}
+                    </div>
+
+                    <div class="flex items-center justify-between pt-6 mt-4 border-t border-slate-100">
+                        <button onclick="navAct1(-1)" ${idx === 0 ? 'disabled' : ''}
+                            class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40">
+                            ← Anterior
+                        </button>
+                        ${idx < act1Data.length - 1
+                            ? `<button onclick="navAct1(1)" class="btn-bounce px-5 py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-emerald-600 hover:bg-emerald-700 text-white shadow">Siguiente →</button>`
+                            : `<button onclick="switchTab(2)" class="btn-bounce px-5 py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-sky-600 hover:bg-sky-700 text-white shadow">Ir a Actividad 2 →</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function answerAct1(choice) {
+            const idx = state.act1Index;
+            if (state.act1Answered[idx]) return;
+            const item = act1Data[idx];
+            const isCorrect = choice === item.answer;
+            state.act1Answered[idx] = { chosen: choice, correct: isCorrect };
+
+            if (!isCorrect) {
+                const chosenText = choice === 'H' ? `h${item.rest}` : item.rest;
+                recordMistake('Act. 1 (H inicial)', `Palabra «${item.full}»`, chosenText, item.full);
+            }
+
+            playSound(isCorrect ? 'correct' : 'wrong');
+            updateStats();
+            renderAct1(document.getElementById('activityContainer'));
+        }
+
+        function navAct1(delta) {
+            const next = state.act1Index + delta;
+            if (next >= 0 && next < act1Data.length) {
+                state.act1Index = next;
+                renderAct1(document.getElementById('activityContainer'));
+            }
+        }
+
+        // ==========================================
+        // 6. ACTIVIDAD 2: CLASIFICA POR COMIENZO
+        // ==========================================
+        function renderAct2(container) {
+            const unplaced = act2Data.filter(w => !state.act2Placed[w.id]);
+            const placedHIE = act2Data.filter(w => state.act2Placed[w.id] === 'HIE');
+            const placedHUE = act2Data.filter(w => state.act2Placed[w.id] === 'HUE');
+            const placedHUI = act2Data.filter(w => state.act2Placed[w.id] === 'HUI');
+
+            const allDone = unplaced.length === 0;
+
+            let feedbackBanner = '';
+            if (state.act2Feedback) {
+                const isOk = state.act2Feedback.ok;
+                feedbackBanner = `
+                    <div class="mb-4 p-3 rounded-2xl border-2 text-center font-bold text-sm sm:text-base animate-pop
+                        ${isOk ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-rose-50 border-rose-300 text-rose-800'}">
+                        ${state.act2Feedback.msg}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-black text-sky-700">Actividad 2: Clasifica según su comienzo</h3>
+                            <p class="text-xs sm:text-sm font-bold text-slate-500">
+                                Toca o arrastra cada palabra hacia la caja <strong>HIE-</strong>, <strong>HUE-</strong> o <strong>HUI-</strong>.
+                            </p>
+                        </div>
+                        <span class="bg-sky-100 text-sky-800 font-black text-sm px-3.5 py-1.5 rounded-xl">
+                            ${Object.keys(state.act2Placed).length} / ${act2Data.length}
+                        </span>
+                    </div>
+
+                    ${feedbackBanner}
+
+                    <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 mb-6 min-h-[76px] flex flex-wrap items-center justify-center gap-2.5">
+                        ${allDone
+                            ? `<div class="text-emerald-700 font-black text-base sm:text-lg">🎉 ¡Todas las palabras están en su caja!</div>`
+                            : unplaced.map(w => {
+                                const isSelected = state.act2SelectedWordId === w.id;
+                                return `
+                                    <button
+                                        draggable="true"
+                                        ondragstart="handleDragStart(event, '${w.id}')"
+                                        onclick="selectAct2Word('${w.id}')"
+                                        class="draggable-chip btn-bounce px-4 py-2 rounded-2xl font-extrabold text-base sm:text-lg shadow-sm border-2 transition
+                                        ${isSelected
+                                            ? 'bg-amber-400 text-slate-900 border-amber-600 scale-105 ring-4 ring-amber-200'
+                                            : 'bg-white text-slate-800 border-sky-300 hover:border-sky-500'}">
+                                        ${w.word}
+                                    </button>
+                                `;
+                            }).join('')
+                        }
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        ${renderDropBucket('HIE', 'Empiezan por HIE-', 'sky', placedHIE)}
+                        ${renderDropBucket('HUE', 'Empiezan por HUE-', 'emerald', placedHUE)}
+                        ${renderDropBucket('HUI', 'Empiezan por HUI-', 'violet', placedHUI)}
+                    </div>
+
+                    <div class="flex justify-end pt-6 mt-6 border-t border-slate-100">
+                        <button onclick="switchTab(3)" class="btn-bounce px-5 py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-amber-500 hover:bg-amber-600 text-white shadow">
+                            Ir a Actividad 3 →
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDropBucket(groupCode, title, color, items) {
+            const colorMap = {
+                sky: { bg: 'bg-sky-50/70', border: 'border-sky-300', header: 'bg-sky-500', pill: 'bg-white text-sky-800 border-sky-300' },
+                emerald: { bg: 'bg-emerald-50/70', border: 'border-emerald-300', header: 'bg-emerald-500', pill: 'bg-white text-emerald-800 border-emerald-300' },
+                violet: { bg: 'bg-violet-50/70', border: 'border-violet-300', header: 'bg-violet-600', pill: 'bg-white text-violet-800 border-violet-300' }
+            };
+            const c = colorMap[color];
+
+            return `
+                <div
+                    ondragover="handleDragOver(event)"
+                    ondragleave="handleDragLeave(event)"
+                    ondrop="handleDrop(event, '${groupCode}')"
+                    onclick="placeSelectedInGroup('${groupCode}')"
+                    class="${c.bg} border-2 ${c.border} rounded-2xl p-3.5 min-h-[175px] flex flex-col cursor-pointer transition hover:shadow-md">
+                    <div class="${c.header} text-white font-black text-center text-sm py-1.5 px-2 rounded-xl mb-3 shadow-sm">
+                        ${title}
+                    </div>
+                    <div class="flex flex-wrap gap-2 justify-center items-start flex-1 content-start">
+                        ${items.length === 0
+                            ? `<span class="text-xs font-bold text-slate-400 mt-6 text-center">Toca o suelta aquí</span>`
+                            : items.map(w => `
+                                <span class="${c.pill} border px-3 py-1 rounded-xl font-extrabold text-sm sm:text-base shadow-sm animate-pop">
+                                    ✓ ${w.word}
+                                </span>
+                            `).join('')
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectAct2Word(wordId) {
+            state.act2SelectedWordId = (state.act2SelectedWordId === wordId) ? null : wordId;
+            renderAct2(document.getElementById('activityContainer'));
+        }
+
+        function handleDragStart(ev, wordId) {
+            ev.dataTransfer.setData("text/plain", wordId);
+            state.act2SelectedWordId = wordId;
+        }
+
+        function handleDragOver(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drop-zone-active');
+        }
+
+        function handleDragLeave(ev) {
+            ev.currentTarget.classList.remove('drop-zone-active');
+        }
+
+        function handleDrop(ev, groupCode) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('drop-zone-active');
+            const wordId = ev.dataTransfer.getData("text/plain") || state.act2SelectedWordId;
+            if (wordId) evaluateAct2Placement(wordId, groupCode);
+        }
+
+        function placeSelectedInGroup(groupCode) {
+            if (!state.act2SelectedWordId) return;
+            evaluateAct2Placement(state.act2SelectedWordId, groupCode);
+        }
+
+        function evaluateAct2Placement(wordId, targetGroup) {
+            const wordObj = act2Data.find(w => w.id === wordId);
+            if (!wordObj) return;
+
+            if (wordObj.group === targetGroup) {
+                state.act2Placed[wordId] = targetGroup;
+                state.act2SelectedWordId = null;
+                state.act2Feedback = { ok: true, msg: `¡Muy bien! «${wordObj.word}» empieza por ${targetGroup}-.` };
+                playSound('correct');
+                updateStats();
+            } else {
+                state.act2Feedback = { ok: false, msg: `¡Mira las tres primeras letras de «${wordObj.word}»! No empieza por ${targetGroup}-.` };
+                recordMistake('Act. 2 (Clasificación)', `Clasificar «${wordObj.word}»`, `Caja ${targetGroup}-`, `Caja ${wordObj.group}-`);
+                playSound('wrong');
+                syncCurrentState();
+            }
+            renderAct2(document.getElementById('activityContainer'));
+        }
+
+        // ==========================================
+        // 7. ACTIVIDAD 3: ORACIONES EN CONTEXTO
+        // ==========================================
+        function renderAct3(container) {
+            const idx = state.act3Index;
+            const item = act3Data[idx];
+            const ans = state.act3Answered[idx];
+
+            const parts = item.sentence.split('___');
+            const blankHtml = ans
+                ? `<span class="px-3 py-0.5 rounded-xl font-black underline decoration-2 ${ans.correct ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${item.answer}</span>`
+                : `<span class="inline-block w-24 border-b-4 border-amber-400 bg-amber-50 rounded-lg mx-1 align-middle">&nbsp;</span>`;
+
+            let feedbackHtml = '';
+            if (ans) {
+                feedbackHtml = `
+                    <div class="mt-5 p-4 rounded-2xl border-2 text-left max-w-xl mx-auto animate-pop
+                        ${ans.correct ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-300 text-rose-900'}">
+                        <div class="font-black text-base mb-1">${ans.correct ? '🌟 ¡Excelente!' : '💡 Fíjate en la explicación:'}</div>
+                        <p class="text-sm sm:text-base font-semibold">${item.explanation}</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = `
+                <div class="flex flex-col justify-between h-full">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-5">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-black text-amber-700">Actividad 3: Completa la oración</h3>
+                            <p class="text-xs sm:text-sm font-bold text-slate-500">Elige la palabra escrita correctamente según el sentido de la frase.</p>
+                        </div>
+                        <span class="bg-amber-100 text-amber-900 font-black text-sm px-3.5 py-1.5 rounded-xl">
+                            ${idx + 1} / ${act3Data.length}
+                        </span>
+                    </div>
+
+                    <div class="my-auto text-center py-2">
+                        <div class="bg-slate-50 border-2 border-slate-200 rounded-3xl p-5 sm:p-7 max-w-2xl mx-auto mb-6 shadow-inner">
+                            <p class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-relaxed">
+                                «${parts[0]}${blankHtml}${parts[1]}»
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap justify-center gap-3 sm:gap-4">
+                            ${item.options.map(opt => {
+                                let btnStyle = "bg-white hover:bg-amber-50 text-slate-800 border-amber-300";
+                                if (ans) {
+                                    if (opt === item.answer) btnStyle = "bg-emerald-500 text-white border-emerald-600";
+                                    else if (opt === ans.chosen && !ans.correct) btnStyle = "bg-rose-500 text-white border-rose-600";
+                                    else btnStyle = "bg-slate-100 text-slate-400 border-slate-200";
+                                }
+                                return `
+                                    <button onclick="answerAct3('${opt}')" ${ans ? 'disabled' : ''}
+                                        class="btn-bounce px-6 py-3.5 rounded-2xl font-black text-lg sm:text-xl border-2 shadow-sm transition ${btnStyle}">
+                                        ${opt}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        ${feedbackHtml}
+                    </div>
+
+                    <div class="flex items-center justify-between pt-6 mt-4 border-t border-slate-100">
+                        <button onclick="navAct3(-1)" ${idx === 0 ? 'disabled' : ''}
+                            class="px-4 py-2 rounded-xl font-bold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40">
+                            ← Anterior
+                        </button>
+                        ${idx < act3Data.length - 1
+                            ? `<button onclick="navAct3(1)" class="btn-bounce px-5 py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-amber-500 hover:bg-amber-600 text-white shadow">Siguiente frase →</button>`
+                            : `<button onclick="openResultsModal()" class="btn-bounce px-5 py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow">🏆 Finalizar taller</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function answerAct3(option) {
+            const idx = state.act3Index;
+            if (state.act3Answered[idx]) return;
+            const item = act3Data[idx];
+            const isCorrect = option === item.answer;
+            state.act3Answered[idx] = { chosen: option, correct: isCorrect };
+
+            if (!isCorrect) {
+                recordMistake('Act. 3 (Oraciones)', item.sentence, option, item.answer);
+            }
+
+            playSound(isCorrect ? 'correct' : 'wrong');
+            updateStats();
+            renderAct3(document.getElementById('activityContainer'));
+        }
+
+        function navAct3(delta) {
+            const next = state.act3Index + delta;
+            if (next >= 0 && next < act3Data.length) {
+                state.act3Index = next;
+                renderAct3(document.getElementById('activityContainer'));
+            }
+        }
+
+        // ==========================================
+        // 8. MODAL DE BOLETÍN DEL ALUMNO
+        // ==========================================
+        function openResultsModal() {
+            const c1 = state.act1Answered.filter(x => x && x.correct).length;
+            const c2 = Object.keys(state.act2Placed).length;
+            const c3 = state.act3Answered.filter(x => x && x.correct).length;
+            const totalCorrect = c1 + c2 + c3;
+            const ratio = totalCorrect / TOTAL_ITEMS;
+
+            document.getElementById('modalScore').textContent = `${state.score} pts`;
+            document.getElementById('modalAccuracy').textContent = `${totalCorrect} / ${TOTAL_ITEMS}`;
+
+            let starsHtml = '<span>⭐</span><span>⭐</span><span>⭐</span>';
+            let title = `¡Genial, ${state.studentName}!`;
+            if (ratio < 0.85 && ratio >= 0.5) {
+                starsHtml = '<span>⭐</span><span>⭐</span><span class="opacity-30">⭐</span>';
+                title = `¡Buen esfuerzo, ${state.studentName}!`;
+            } else if (ratio < 0.5) {
+                starsHtml = '<span>⭐</span><span class="opacity-30">⭐</span><span class="opacity-30">⭐</span>';
+                title = `¡Sigue practicando, ${state.studentName}!`;
+            }
+
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalStars').innerHTML = starsHtml;
+
+            const mistakesBox = document.getElementById('studentMistakesSummary');
+            if (state.mistakes.length === 0) {
+                mistakesBox.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center text-sm font-bold text-emerald-800">✨ ¡No has cometido ningún error!</div>`;
+            } else {
+                mistakesBox.innerHTML = `
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+                        <p class="text-xs font-black uppercase text-rose-800 mb-2">📌 Palabras para repasar (${state.mistakes.length}):</p>
+                        <ul class="space-y-1.5 text-xs sm:text-sm font-bold text-slate-700 max-h-36 overflow-y-auto">
+                            ${state.mistakes.map(m => `
+                                <li class="bg-white p-2 rounded-xl border border-rose-100">
+                                    <span class="text-rose-600 line-through">${m.chosen}</span> → <span class="text-emerald-700 font-black">${m.correct}</span>
+                                    <span class="block text-xs text-slate-400 font-semibold">${m.prompt}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            const modal = document.getElementById('resultsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResultsModal() {
+            const modal = document.getElementById('resultsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetAllActivities() {
+            const keepName = state.studentName;
+            const keepGroup = state.studentGroup;
+            sentToGoogleSheets = false;
+            state = {
+                sessionId: 'stu_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                studentName: keepName,
+                studentGroup: keepGroup,
+                currentTab: 1,
+                score: 0,
+                autoShownResults: false,
+                act1Index: 0,
+                act1Answered: Array(act1Data.length).fill(null),
+                act2Placed: {},
+                act2Attempts: {},
+                act2SelectedWordId: null,
+                act2Feedback: null,
+                act3Index: 0,
+                act3Answered: Array(act3Data.length).fill(null),
+                mistakes: []
+            };
+            closeResultsModal();
+            updateStats();
+            switchTab(1);
+        }
+
+        // ==========================================
+        // 9. PANEL DE CONTROL DEL PROFESORADO
+        // ==========================================
+        const TEACHER_PIN = "1234";
+
+        function openTeacherLogin() {
+            document.getElementById('teacherPinInput').value = '';
+            document.getElementById('teacherPinError').classList.add('hidden');
+            const modal = document.getElementById('teacherLoginModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('teacherPinInput').focus(), 100);
+        }
+
+        function closeTeacherLogin() {
+            const modal = document.getElementById('teacherLoginModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function verifyTeacherPin() {
+            const pin = document.getElementById('teacherPinInput').value.trim();
+            if (pin === TEACHER_PIN) {
+                closeTeacherLogin();
+                const dash = document.getElementById('teacherDashboardModal');
+                dash.classList.remove('hidden');
+                dash.classList.add('flex');
+                window.renderTeacherDashboard(window.latestClassResults || []);
+            } else {
+                document.getElementById('teacherPinError').classList.remove('hidden');
+            }
+        }
+
+        function closeTeacherDashboard() {
+            const dash = document.getElementById('teacherDashboardModal');
+            dash.classList.add('hidden');
+            dash.classList.remove('flex');
+        }
+
+        window.renderTeacherDashboard = function (students) {
+            const listEl = document.getElementById('teacherStudentsList');
+            document.getElementById('statTotalStudents').textContent = students.length;
+
+            if (students.length === 0) {
+                document.getElementById('statAvgScore').textContent = '0%';
+                document.getElementById('statCompletedCount').textContent = '0';
+                document.getElementById('statTopMistake').textContent = 'Sin datos';
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border-2 border-dashed border-slate-200">
+                        <p class="text-lg font-black text-slate-600 mb-1">Aún no hay alumnos registrados</p>
+                        <p class="text-sm font-semibold text-slate-400">En cuanto un estudiante escriba su nombre y empiece a responder, aparecerá aquí en tiempo real.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Calcular estadísticas globales
+            const avg = Math.round(students.reduce((acc, s) => acc + (s.percentage || 0), 0) / students.length);
+            const completed = students.filter(s => s.completed).length;
+            document.getElementById('statAvgScore').textContent = `${avg}%`;
+            document.getElementById('statCompletedCount').textContent = `${completed} / ${students.length}`;
+
+            // Contar el fallo más frecuente
+            const mistakeCounts = {};
+            students.forEach(s => {
+                (s.mistakes || []).forEach(m => {
+                    const key = `${m.correct} (puso "${m.chosen}")`;
+                    mistakeCounts[key] = (mistakeCounts[key] || 0) + 1;
+                });
+            });
+            const sortedMistakes = Object.entries(mistakeCounts).sort((a, b) => b[1] - a[1]);
+            document.getElementById('statTopMistake').textContent = sortedMistakes.length > 0 ? sortedMistakes[0][0] : '¡Ninguno!';
+
+            // Renderizar tarjeta por cada alumno
+            listEl.innerHTML = students.map(stu => {
+                const pct = stu.percentage || 0;
+                const badgeColor = pct >= 80 ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : pct >= 50 ? 'bg-amber-100 text-amber-800 border-amber-300'
+                    : 'bg-rose-100 text-rose-800 border-rose-300';
+
+                const timeStr = stu.updatedAt ? new Date(stu.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                const mistakes = stu.mistakes || [];
+
+                const mistakesHtml = mistakes.length === 0
+                    ? `<span class="inline-block text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">✓ Sin errores registrados</span>`
+                    : `
+                        <details class="mt-2 bg-rose-50/70 border border-rose-200 rounded-xl p-2.5">
+                            <summary class="cursor-pointer text-xs font-black text-rose-800 select-none">
+                                ⚠️ Ver ${mistakes.length} ${mistakes.length === 1 ? 'error cometido' : 'errores cometidos'}
+                            </summary>
+                            <div class="mt-2 space-y-1.5">
+                                ${mistakes.map(m => `
+                                    <div class="bg-white p-2 rounded-lg border border-rose-100 text-xs flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <span class="font-black text-indigo-700">[${m.activity}]</span>
+                                            <span class="text-slate-600 font-semibold">${m.prompt}</span>
+                                        </div>
+                                        <div class="font-bold">
+                                            <span class="text-rose-600 line-through mr-1">${m.chosen}</span>
+                                            <span class="text-emerald-700 font-black">→ ${m.correct}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </details>
+                    `;
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div>
+                                <span class="text-base sm:text-lg font-black text-slate-800">${stu.studentName || 'Sin nombre'}</span>
+                                <span class="ml-2 text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${stu.studentGroup || '4º'}</span>
+                                <span class="ml-2 text-xs font-semibold text-slate-400">Act. ${timeStr}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-500">Progreso: ${stu.totalDone || 0}/${stu.totalItems || TOTAL_ITEMS}</span>
+                                <span class="px-3 py-1 rounded-xl border text-xs sm:text-sm font-black ${badgeColor}">
+                                    ${stu.totalCorrect || 0}/${stu.totalItems || TOTAL_ITEMS} (${pct}%)
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold text-slate-600 bg-slate-50 p-2 rounded-xl mb-2">
+                            <div>Act. 1: <span class="font-black text-slate-800">${stu.act1Score || '0/8'}</span></div>
+                            <div>Act. 2: <span class="font-black text-slate-800">${stu.act2Score || '0/9'}</span></div>
+                            <div>Act. 3: <span class="font-black text-slate-800">${stu.act3Score || '0/7'}</span></div>
+                        </div>
+
+                        ${mistakesHtml}
+                    </div>
+                `;
+            }).join('');
+        };
+
+        function exportResultsCSV() {
+            const students = window.latestClassResults || [];
+            if (students.length === 0) return;
+
+            const headers = ["Nombre", "Grupo", "Aciertos", "Total", "Porcentaje", "Act 1", "Act 2", "Act 3", "Errores"];
+            const rows = students.map(s => {
+                const errList = (s.mistakes || []).map(m => `${m.chosen}->${m.correct}`).join(" | ");
+                return [
+                    `"${(s.studentName || '').replace(/"/g, '""')}"`,
+                    `"${(s.studentGroup || '').replace(/"/g, '""')}"`,
+                    s.totalCorrect || 0,
+                    s.totalItems || TOTAL_ITEMS,
+                    `${s.percentage || 0}%`,
+                    `"${s.act1Score || ''}"`,
+                    `"${s.act2Score || ''}"`,
+                    `"${s.act3Score || ''}"`,
+                    `"${errList.replace(/"/g, '""')}"`
+                ].join(",");
+            });
+
+            const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "resultados_ortografia_4primaria.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.onload = function () {
+            renderCurrentActivity();
+        };
+    </script>
+</body>
+</html>
